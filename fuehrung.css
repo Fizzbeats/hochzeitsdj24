@@ -108,11 +108,48 @@ main {
   border-radius: 12px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
   opacity: 0;
-  transform: translateY(-10px);
-  transition: opacity 0.55s var(--ease), transform 0.55s var(--ease),
-              top 0.6s var(--ease), left 0.6s var(--ease), right 0.6s var(--ease);
+  transform: translateY(-14px) scale(0.92);
+  filter: blur(6px);
+  transform-origin: top left;
+  transition: opacity 0.5s var(--ease),
+              transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1),
+              filter 0.5s var(--ease),
+              background-color 0.6s var(--ease), color 0.6s var(--ease),
+              top 0.9s cubic-bezier(0.65, 0, 0.35, 1), left 0.9s cubic-bezier(0.65, 0, 0.35, 1);
 }
-.fuehrung.zeigt-blase .fuehrung__blase { opacity: 1; transform: none; }
+.fuehrung.zeigt-blase .fuehrung__blase {
+  opacity: 1; transform: none; filter: none;
+  animation: blaseSchweben 3.2s ease-in-out 0.8s infinite;
+}
+/* Ruhiges Schweben, damit die Blase lebendig wirkt (eigene translate-
+   Eigenschaft, stört die Ein-/Ausblend-Transformation nicht) */
+@keyframes blaseSchweben {
+  0%, 100% { translate: 0 0; }
+  50%      { translate: 0 -5px; }
+}
+
+/* Textwechsel zwischen den Schritten */
+.fuehrung__inhalt { transition: opacity 0.26s ease, transform 0.26s ease, filter 0.26s ease; }
+.fuehrung__inhalt.wechselt { opacity: 0; transform: translateY(8px); filter: blur(3px); }
+
+/* Goldener Ring um das gezeigte Element */
+.fuehrung__ring {
+  position: fixed;
+  border: 1.5px solid rgba(201, 162, 39, 0.9);
+  border-radius: 14px;
+  box-shadow: 0 0 0 0 rgba(201, 162, 39, 0.45), 0 0 24px rgba(201, 162, 39, 0.25);
+  opacity: 0;
+  transform: scale(1.25);
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease), transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1),
+              left 0.8s cubic-bezier(0.65, 0, 0.35, 1), top 0.8s cubic-bezier(0.65, 0, 0.35, 1),
+              width 0.8s cubic-bezier(0.65, 0, 0.35, 1), height 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.fuehrung__ring.ist-da { opacity: 1; transform: none; animation: ringPuls 1.8s ease-out 0.6s infinite; }
+@keyframes ringPuls {
+  0%   { box-shadow: 0 0 0 0 rgba(201, 162, 39, 0.45), 0 0 24px rgba(201, 162, 39, 0.25); }
+  100% { box-shadow: 0 0 0 14px rgba(201, 162, 39, 0), 0 0 24px rgba(201, 162, 39, 0.25); }
+}
 
 /* Zeigt an, wie lange der Schritt noch steht */
 .fuehrung__balken {

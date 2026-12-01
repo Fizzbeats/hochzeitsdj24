@@ -36,9 +36,12 @@
       </div>
 
       <div class="fuehrung__ebene">
+        <div class="fuehrung__ring" id="fRing"></div>
         <div class="fuehrung__blase" id="fBlase">
-          <span class="fuehrung__schritt" id="fSchritt">1 von 3</span>
-          <p id="fText">Über dieses Menü navigieren Sie durch die Seite.</p>
+          <div class="fuehrung__inhalt" id="fInhalt">
+            <span class="fuehrung__schritt" id="fSchritt">1 von 3</span>
+            <p id="fText">Über dieses Menü navigieren Sie durch die Seite.</p>
+          </div>
           <span class="fuehrung__balken" id="fBalken"></span>
         </div>
         <div class="fuehrung__zeiger" id="fZeiger">
@@ -109,17 +112,63 @@
       lauf = requestAnimationFrame(verfolgen);
     };
 
-    /* Sprechblase neben ein Element setzen */
+    /* Sprechblase gleitet an ihren Platz. Immer über left/top positioniert,
+       damit jeder Ortswechsel animiert wird statt zu springen. */
+    const ring  = document.getElementById('fRing');
+    const inhalt = document.getElementById('fInhalt');
+    const schmal = () => window.innerWidth < 760;
+
     const blaseZu = (el, seite = 'links') => {
       const r = el.getBoundingClientRect();
-      blase.style.top = (r.bottom + 22) + 'px';
-      if (seite === 'links') {
-        blase.style.left = Math.max(20, r.left) + 'px';
-        blase.style.right = 'auto';
+      const b = blase.getBoundingClientRect();
+      const breite = b.width || 340;
+      let left, top;
+      if (seite === 'menue') {
+        /* Bei offenem Menü: weg von den Menüpunkten.
+           Breit: rechte Bildhälfte, mittig. Schmal: unten am Rand. */
+        if (schmal()) {
+          left = 20; top = window.innerHeight - (b.height || 140) - 90;
+        } else {
+          left = window.innerWidth - breite - Math.max(40, window.innerWidth * 0.08);
+          top = window.innerHeight / 2 - (b.height || 140) / 2;
+        }
       } else {
-        blase.style.right = Math.max(20, window.innerWidth - r.right) + 'px';
-        blase.style.left = 'auto';
+        top = r.bottom + 22;
+        left = seite === 'links' ? r.left : r.right - breite;
       }
+      left = Math.min(Math.max(20, left), window.innerWidth - breite - 20);
+      blase.style.left = left + 'px';
+      blase.style.top = top + 'px';
+      blase.style.right = 'auto';
+    };
+
+    /* Goldener Ring legt sich weich um das gezeigte Element */
+    const ringZu = (el, rand = 8) => {
+      if (!el) { ring.classList.remove('ist-da'); return; }
+      const r = el.getBoundingClientRect();
+      ring.style.left = (r.left - rand) + 'px';
+      ring.style.top = (r.top - rand) + 'px';
+      ring.style.width = (r.width + rand * 2) + 'px';
+      ring.style.height = (r.height + rand * 2) + 'px';
+      ring.classList.add('ist-da');
+      /* Schmal + offenes Menü: Blase immer auf die Bildhälfte, in der
+         gerade nichts gezeigt wird, damit sie nichts verdeckt. */
+      if (schmal() && blase.classList.contains('ist-hell')) {
+        const mitte = r.top + r.height / 2;
+        const h = blase.getBoundingClientRect().height || 140;
+        blase.style.top = (mitte > window.innerHeight / 2 ? 84 : window.innerHeight - h - 90) + 'px';
+      }
+    };
+
+    /* Text wechselt mit kurzem Überblenden statt hart zu springen */
+    const textWechsel = (schrittText, neuerText, danach) => {
+      inhalt.classList.add('wechselt');
+      setTimeout(() => {
+        schritt.textContent = schrittText;
+        text.textContent = neuerText;
+        if (danach) danach();
+        inhalt.classList.remove('wechselt');
+      }, 260);
     };
 
     /* Startposition des Zeigers: aus der Bildmitte heraus */
@@ -161,6 +210,7 @@
     // 1 — Hinweis am Menü
     nach(3400, () => {
       blaseZu(burger, 'links');
+      ringZu(burger);
       box.classList.add('zeigt-blase');
       balkenLaufen(4200);
     });
@@ -175,39 +225,41 @@
     nach(7300, () => {
       zeiger.classList.remove('klickt');
       menueAuf(true);
-      schritt.textContent = '2 von 3';
-      text.textContent = 'Hier liegen alle Bereiche — Leistungen, Ablauf, Preise, Ihre Angebotserstellung und Ihr Zugang.';
-      blase.classList.add('ist-hell');
+      ringZu(null);
+      textWechsel('2 von 3', 'Hier liegen alle Bereiche — Leistungen, Ablauf, Preise, Ihre Angebotserstellung und Ihr Zugang.', () => {
+        blase.classList.add('ist-hell');
+        blaseZu(burger, 'menue');
+      });
       balkenLaufen(9200);
     });
 
     // 5 — Zeiger wandert in Ruhe über die Menüpunkte
     nach(8900, () => {
       const punkte = nav.querySelectorAll('.nav__liste a');
-      if (punkte[0]) zuElement(punkte[0], 40, 4);
+      if (punkte[0]) { zuElement(punkte[0], 40, 4); ringZu(punkte[0], 6); }
     });
     nach(11400, () => {
       const punkte = nav.querySelectorAll('.nav__liste a');
-      if (punkte[5]) zuElement(punkte[5], 40, 4);
+      if (punkte[5]) { zuElement(punkte[5], 40, 4); ringZu(punkte[5], 6); }
     });
     nach(13900, () => {
       const knopf = nav.querySelector('.nav__vertrag');
-      if (knopf) zuElement(knopf, 20, 4);
+      if (knopf) { zuElement(knopf, 20, 4); ringZu(knopf, 6); }
     });
 
     // 6 — Menü schließt wieder
     nach(16600, () => {
       menueAuf(false);
+      ringZu(null);
       blase.classList.remove('ist-hell');
     });
 
     // 7 — Hinweis auf die Anmeldung rechts oben
     nach(17300, () => {
       if (!login) return;
-      schritt.textContent = '3 von 3';
-      text.textContent = 'Ihr persönlicher Zugang liegt oben rechts — dort sehen Sie später Ihr Angebot.';
-      blaseZu(login, 'rechts');
+      textWechsel('3 von 3', 'Ihr persönlicher Zugang liegt oben rechts — dort sehen Sie später Ihr Angebot.', () => blaseZu(login, 'rechts'));
       zuElement(login);
+      ringZu(login, 6);
       login.classList.add('wird-gezeigt');
       balkenLaufen(5600);
     });
