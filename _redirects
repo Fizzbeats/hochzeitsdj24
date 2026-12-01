@@ -1,0 +1,6 @@
+# Interne Dateien nicht öffentlich ausliefern (Cloudflare Pages)
+/SETUP.md               /  302
+/schema.sql             /  302
+/_vorschau_vertrag.png  /  302
+/supabase/*             /  302
+/.gitignore             /  302
