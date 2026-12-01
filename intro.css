@@ -325,6 +325,7 @@ html.intro-uebersprungen .split__frage { opacity: 1; transform: none; }
 }
 
 /* ---------- Inhalt ---------- */
+.split__seite { container-type: inline-size; }
 .split__inhalt {
   position: relative;
   z-index: 3;
@@ -351,10 +352,16 @@ html.intro-fertig .split__seite--events   .split__inhalt { transition-delay: 0.8
   opacity: 0;
   overflow: hidden;
   transform: translateY(10px);
-  transition: max-height 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-              margin 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-              opacity 0.5s var(--ease),
-              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  /* Zuklappen: erst schnell ausblenden, dann die Höhe sanft schließen —
+     so springt beim Verlassen nichts mehr. Das Aufklappen behält seine
+     eigenen Zeiten (siehe "Aufgeklappt"). */
+  transition: opacity 0.22s ease,
+              transform 0.3s ease,
+              max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s,
+              margin 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s,
+              padding 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s,
+              border-color 0.22s ease;
+  will-change: max-height, opacity;
 }
 
 .split__label {
@@ -371,6 +378,9 @@ html.intro-fertig .split__seite--events   .split__inhalt { transition-delay: 0.8
   display: block;
   font-family: var(--font-display);
   font-size: clamp(2.4rem, 5vw, 4.2rem);
+  /* Schrift wächst/schrumpft mit der Spaltenbreite mit, damit der Titel
+     beim Auf- und Zuklappen nicht plötzlich in eine neue Zeile springt. */
+  font-size: clamp(1.9rem, 9.5cqi, 4.2rem);
   line-height: 1.05;
   transition: font-size 0.7s var(--ease);
 }
@@ -380,6 +390,7 @@ html.intro-fertig .split__seite--events   .split__inhalt { transition-delay: 0.8
   font-size: 1rem;
   line-height: 1.65;
   color: rgba(255, 255, 255, 0.82);
+  max-width: 34ch;
 }
 
 .split__cta {
@@ -389,6 +400,9 @@ html.intro-fertig .split__seite--events   .split__inhalt { transition-delay: 0.8
   text-transform: uppercase;
   border-bottom: 1px solid transparent;
   width: fit-content;
+  display: inline-flex;       /* immer gleich, sonst springt das Layout beim Zuklappen */
+  align-items: center;
+  padding-bottom: 0;
 }
 .split__cta em { font-style: normal; margin-left: 10px; }
 
@@ -399,27 +413,40 @@ html.intro-fertig .split__seite--events   .split__inhalt { transition-delay: 0.8
   margin-bottom: 14px;
   opacity: 1;
   transform: none;
-  transition-delay: 0.05s;
+  transition: max-height 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.05s,
+              margin 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.05s,
+              padding 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.05s,
+              opacity 0.5s var(--ease) 0.05s,
+              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.05s,
+              border-color 0.5s var(--ease) 0.05s;
 }
 .split__seite:hover .split__text,
 .split__seite:focus-visible .split__text {
-  max-height: 9em;
+  max-height: 7.5em;
   margin-top: 18px;
   opacity: 1;
   transform: none;
-  transition-delay: 0.1s;
+  transition: max-height 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s,
+              margin 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s,
+              padding 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s,
+              opacity 0.5s var(--ease) 0.1s,
+              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s,
+              border-color 0.5s var(--ease) 0.1s;
 }
 .split__seite:hover .split__cta,
 .split__seite:focus-visible .split__cta {
-  display: inline-flex;
-  align-items: center;
   max-height: 4em;
   margin-top: 26px;
   padding-bottom: 7px;
   opacity: 1;
   transform: none;
   border-bottom-color: #c9a227;
-  transition-delay: 0.16s;
+  transition: max-height 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.16s,
+              margin 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.16s,
+              padding 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.16s,
+              opacity 0.5s var(--ease) 0.16s,
+              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.16s,
+              border-color 0.5s var(--ease) 0.16s;
 }
 
 /* ---------- Scroll-Hinweis auf der Trennlinie ---------- */
@@ -508,7 +535,7 @@ html.intro-uebersprungen .scrollhinweis { opacity: 1; }
 /* Ohne Maus (Touch) sind die Details dauerhaft sichtbar */
 @media (hover: none) {
   .split__label { max-height: 3em; margin-bottom: 14px; opacity: 1; transform: none; }
-  .split__text  { max-height: 9em; margin-top: 18px; opacity: 1; transform: none; }
+  .split__text  { max-height: 7.5em; margin-top: 18px; opacity: 1; transform: none; }
   .split__cta {
     display: inline-flex; align-items: center;
     max-height: 4em; margin-top: 26px; padding-bottom: 7px;
