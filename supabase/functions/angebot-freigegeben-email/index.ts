@@ -9,6 +9,10 @@
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const ABSENDER_EMAIL = Deno.env.get("ABSENDER_EMAIL") ?? "anfragen@hochzeitsdj24.de";
 const SEITE_URL = Deno.env.get("SEITE_URL") ?? "https://www.hochzeitsdj24.de";
+const ANTWORT_EMAIL = Deno.env.get("BENACHRICHTIGUNG_EMAIL"); // Antworten des Kunden gehen direkt an Jens
+// In jeder Supabase Edge Function automatisch vorhanden:
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") {
@@ -54,23 +58,37 @@ Deno.serve(async (req) => {
     : "";
   const name = kunde.vorname ? `Liebe/r ${escapeHtml(kunde.vorname)}` : "Hallo";
 
+  // Das beim Freigeben hochgeladene Vertrags-PDF holen und anhängen.
+  const anhaenge: { filename: string; content: string }[] = [];
+  if (neu.pdf_pfad && SUPABASE_URL && SERVICE_KEY) {
+    const pdf = await fetch(`${SUPABASE_URL}/storage/v1/object/angebote/${neu.pdf_pfad}`, {
+      headers: { Authorization: `Bearer ${SERVICE_KEY}`, apikey: SERVICE_KEY }
+    });
+    if (pdf.ok) {
+      const bytes = new Uint8Array(await pdf.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      const nachname = String(kunde.nachname || "Kunde").replace(/[^\wäöüÄÖÜß-]/g, "");
+      anhaenge.push({ filename: `Angebot_HochzeitsDJ24_${nachname}.pdf`, content: btoa(bin) });
+    } else {
+      console.error("PDF nicht abrufbar:", neu.pdf_pfad, pdf.status);
+    }
+  }
+
   const betreff = `Ihr Angebot ist da — ${anlass}${datum ? ' am ' + datum : ''}`;
   const html = `
     <div style="font-family:sans-serif;font-size:15px;color:#222;line-height:1.6">
       <p>${name},</p>
       <p>
         Jens Winter hat Ihr persönliches Angebot für ${escapeHtml(anlass)}${datum ? ' am ' + escapeHtml(datum) : ''}
-        geprüft und freigegeben. Sie können es jetzt in Ihrem Kundenbereich ansehen,
-        als PDF herunterladen und verbindlich annehmen.
+        geprüft und freigegeben. ${anhaenge.length ? "Sie finden es als PDF im Anhang dieser E-Mail." : `Sie können es in Ihrem <a href="${SEITE_URL}/kundenbereich.html" style="color:#b4901f">Kundenbereich</a> ansehen.`}
       </p>
       <p>
-        <a href="${SEITE_URL}/kundenbereich.html" style="color:#b4901f;font-weight:600">
-          Jetzt Angebot ansehen →
-        </a>
-      </p>
-      <p>
-        Passt etwas noch nicht ganz? Schreiben Sie uns einfach direkt im Kundenbereich
-        über den Chat — Jens meldet sich persönlich.
+        Passt alles? Dann antworten Sie einfach auf diese E-Mail mit einer kurzen Zusage.
+        Passt etwas noch nicht ganz? Schreiben Sie uns ebenfalls per Antwort —
+        Jens meldet sich persönlich.
       </p>
       <p>Herzliche Grüße<br>Jens Winter · HochzeitsDJ24</p>
     </div>`;
@@ -85,7 +103,9 @@ Deno.serve(async (req) => {
       from: `HochzeitsDJ24 <${ABSENDER_EMAIL}>`,
       to: [empfaenger],
       subject: betreff,
-      html
+      html,
+      ...(ANTWORT_EMAIL ? { reply_to: ANTWORT_EMAIL } : {}),
+      ...(anhaenge.length ? { attachments: anhaenge } : {})
     })
   });
 

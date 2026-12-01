@@ -116,12 +116,21 @@ const DB = (() => {
     return null;
   }
 
-  async function freigeben(anfrageId, preise) {
-    return aktualisiere(anfrageId, {
-      status: 'freigegeben',
-      preise,
-      freigegeben: new Date().toISOString()
-    });
+  /** Gibt ein Angebot frei. Wird ein PDF (Blob) mitgegeben, landet es zuerst
+      im privaten Speicher "angebote" — die Freigabe-Mail hängt es dann an.
+      Reihenfolge wichtig: erst hochladen, dann Status setzen, denn der
+      Status-Wechsel löst die Mail aus. */
+  async function freigeben(anfrageId, preise, pdfBlob) {
+    const c = sb();
+    const felder = { status: 'freigegeben', preise, freigegeben: new Date().toISOString() };
+    if (c && pdfBlob) {
+      const pfad = `${anfrageId}.pdf`;
+      const { error } = await c.storage.from('angebote')
+        .upload(pfad, pdfBlob, { contentType: 'application/pdf', upsert: true });
+      if (error) throw new Error('PDF konnte nicht gespeichert werden: ' + error.message);
+      felder.pdf_pfad = pfad;
+    }
+    return aktualisiere(anfrageId, felder);
   }
 
   async function loeschen(anfrageId) {

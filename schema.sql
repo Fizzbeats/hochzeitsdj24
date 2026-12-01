@@ -141,6 +141,21 @@ grant execute on function public.angebot_annehmen(uuid) to authenticated;
 grant execute on function public.rueckfrage_senden(uuid, text) to authenticated;
 grant execute on function public.chat_senden(uuid, text) to authenticated;
 
+-- ---------- Angebots-PDF für die Freigabe-Mail ----------
+-- Das Cockpit lädt beim Freigeben das fertige Vertrags-PDF hier hoch,
+-- die Edge Function "angebot-freigegeben-email" hängt es an die Mail.
+alter table public.anfragen add column if not exists pdf_pfad text;
+
+insert into storage.buckets (id, name, public)
+values ('angebote', 'angebote', false)
+on conflict (id) do nothing;
+
+drop policy if exists "angebote verwalter" on storage.objects;
+create policy "angebote verwalter" on storage.objects
+  for all to authenticated
+  using (bucket_id = 'angebote' and public.ist_verwalter())
+  with check (bucket_id = 'angebote' and public.ist_verwalter());
+
 -- ---------- FAQ (bearbeitbar im Entwickler-Bereich) ----------
 -- Liegt in der Datenbank statt fest im HTML, damit Jens die Fragen und
 -- Antworten selbst pflegen kann, ohne jedes Mal den Code zu ändern.

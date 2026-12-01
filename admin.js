@@ -614,10 +614,23 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!aktiv) return;
     if (!confirm('Angebot für den Kunden freigeben?')) return;
     const p = preiseAusFormular();
-    await DB.freigeben(aktiv.id, p);
     const doc = erzeugeVertragsPDF(vertragsdatenVon(aktiv, p), baueConfig());
+    const knopf = $('freigeben');
+    knopf.disabled = true;
+    $('detailStatus').textContent = 'Wird freigegeben und verschickt …';
+    try {
+      await DB.freigeben(aktiv.id, p, doc.output('blob'));
+    } catch (fehler) {
+      $('detailStatus').textContent = 'Freigabe fehlgeschlagen: ' + fehler.message;
+      knopf.disabled = false;
+      return;
+    }
+    knopf.disabled = false;
+    // Kopie für die eigenen Unterlagen (steuerliche Aufbewahrung)
     doc.save(`Angebot_${aktiv.daten.kunde.nachname || 'Kunde'}_${aktiv.daten.event.datum || ''}.pdf`);
-    $('detailStatus').textContent = 'Freigegeben — der Kunde kann das Angebot jetzt abrufen.';
+    $('detailStatus').textContent = DB.konfiguriert()
+      ? 'Freigegeben — das Angebot geht als PDF per E-Mail an den Kunden.'
+      : 'Freigegeben (Demo-Modus: keine E-Mail, PDF nur lokal gespeichert).';
     await laden();
     oeffne(aktiv.id);
   });
