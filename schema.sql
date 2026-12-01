@@ -288,6 +288,7 @@ end;
 $$;
 
 -- Täglich um 03:00 Uhr ausführen
+create extension if not exists pg_cron;
 -- (vorher im Dashboard unter Database → Extensions "pg_cron" aktivieren)
 select cron.schedule(
   'hdj24-aufraeumen',
